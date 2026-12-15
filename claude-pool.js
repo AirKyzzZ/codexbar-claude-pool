@@ -81,7 +81,7 @@ function formatPercent(fraction) {
 function describePace(used, expected) {
   const points = Math.round((used - expected) * 100);
   if (Math.abs(points) < ON_PACE_POINTS) return "on pace";
-  return points > 0 ? `${points} pts too fast` : `${-points} pts in reserve`;
+  return points > 0 ? `${points}% in deficit` : `${-points}% in reserve`;
 }
 
 function paceRow(label, { used, expected }) {
@@ -111,9 +111,9 @@ function poolRows(pool, counted) {
   return rows;
 }
 
-function weeklyWindow(title, { used, timeLeft, windowIsOpen }, now) {
+function weeklyWindow(name, { used, expected, timeLeft, windowIsOpen }, now) {
   return {
-    title,
+    title: `${name} · ${describePace(used, expected)}`,
     usedPercent: used * 100,
     resetsAt: windowIsOpen ? new Date(now + timeLeft) : null,
     windowMinutes: WEEK_MS / 60000,
@@ -175,7 +175,7 @@ defineProvider({
     ];
 
     return {
-      primary: weeklyWindow("Weekly, all accounts", { ...pool, windowIsOpen: true }, now),
+      primary: weeklyWindow("All accounts", { ...pool, windowIsOpen: true }, now),
       secondary: second && weeklyWindow(second.name, second, now),
       tertiary: third && weeklyWindow(third.name, third, now),
       identity: { loginMethod: `${counted.length} of ${accounts.length} accounts` },
