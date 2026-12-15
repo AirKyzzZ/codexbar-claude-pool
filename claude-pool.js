@@ -1,5 +1,6 @@
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const ON_PACE_POINTS = 2;
+const MAX_ROWS = 24;
 const PLAN_WEIGHTS = { "Pro": 1, "Max 5x": 5, "Max 20x": 10, "Ultra": 10 };
 
 function parseWeights(text) {
@@ -83,19 +84,18 @@ function describePace(used, expected) {
   return points > 0 ? `${points} pts too fast` : `${-points} pts in reserve`;
 }
 
+function paceRow(label, { used, expected }) {
+  const tooFast = Math.round((used - expected) * 100) >= ON_PACE_POINTS;
+  return {
+    label,
+    value: describePace(used, expected),
+    secondaryValue: `${formatPercent(used)} used, ${formatPercent(expected)} expected`,
+    severity: tooFast ? "warning" : null,
+  };
+}
+
 function poolRows(pool, counted) {
-  const rows = [
-    {
-      label: "Pace",
-      value: describePace(pool.used, pool.expected),
-      secondaryValue: `${formatPercent(pool.used)} used, ${formatPercent(pool.expected)} expected`,
-    },
-    {
-      label: "Left",
-      value: formatPercent(1 - pool.used),
-      secondaryValue: `${((1 - pool.used) * pool.capacity).toFixed(1)} of ${pool.capacity} Pro weeks`,
-    },
-  ];
+  const rows = [{ label: "Left", value: `${((1 - pool.used) * pool.capacity).toFixed(1)} of ${pool.capacity} Pro weeks` }];
 
   const open = counted.filter((account) => account.windowIsOpen);
   if (open.length) {
@@ -106,24 +106,31 @@ function poolRows(pool, counted) {
   const usable = counted.filter((account) => account.used < 1);
   if (counted.length > 1 && usable.length) {
     const first = pickAccountToUseFirst(usable);
-    rows.push({
-      label: "Use first",
-      value: first.label,
-      secondaryValue: `${formatPercent(1 - first.used)} left`,
-    });
+    rows.push({ label: "Use first", value: first.label, secondaryValue: `${formatPercent(1 - first.used)} left` });
   }
   return rows;
 }
 
-function accountRow(account) {
-  if (account.skipped) return { label: account.name, value: "not counted", secondaryValue: account.skipped };
+function weeklyWindow(title, { used, timeLeft, windowIsOpen }, now) {
+  return {
+    title,
+    usedPercent: used * 100,
+    resetsAt: windowIsOpen ? new Date(now + timeLeft) : null,
+    windowMinutes: WEEK_MS / 60000,
+  };
+}
+
+function remainingRow(account) {
   return {
     label: account.name,
-    value: `${formatPercent(account.used)} used`,
+    value: `${formatPercent(1 - account.used)} left`,
     secondaryValue: account.windowIsOpen ? `resets in ${formatDuration(account.timeLeft)}` : "week not started",
-    progress: account.used,
-    pace: account.expected,
+    progress: 1 - account.used,
   };
+}
+
+function skippedRow(account) {
+  return { label: account.name, value: account.skipped };
 }
 
 defineProvider({
@@ -159,19 +166,23 @@ defineProvider({
     }
 
     const pool = poolAccounts(counted);
+    const [second, third, ...others] = counted.length > 1 ? counted : [];
+    const sections = [
+      { title: "Pace", rows: [paceRow("All accounts", pool), ...counted.map((account) => paceRow(account.label, account))] },
+      { title: "Pool", rows: poolRows(pool, counted) },
+      { title: "More accounts", rows: others.map(remainingRow) },
+      { title: "Not counted", rows: accounts.filter((account) => account.skipped).map(skippedRow) },
+    ];
+
     return {
-      primary: {
-        title: "Weekly, all accounts",
-        usedPercent: pool.used * 100,
-        resetsAt: new Date(now + pool.timeLeft),
-        windowMinutes: WEEK_MS / 60000,
-      },
+      primary: weeklyWindow("Weekly, all accounts", { ...pool, windowIsOpen: true }, now),
+      secondary: second && weeklyWindow(second.name, second, now),
+      tertiary: third && weeklyWindow(third.name, third, now),
       identity: { loginMethod: `${counted.length} of ${accounts.length} accounts` },
       dataConfidence: "estimated",
-      details: [
-        { title: "Pool", rows: poolRows(pool, counted) },
-        { title: "Accounts", rows: accounts.slice(0, 24).map(accountRow) },
-      ],
+      details: sections
+        .filter(({ rows }) => rows.length)
+        .map(({ title, rows }) => ({ title, rows: rows.slice(0, MAX_ROWS) })),
     };
   },
 });
