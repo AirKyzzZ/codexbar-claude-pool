@@ -44,14 +44,36 @@ test("the average reset gives the pace of the whole pool", async () => {
   const usage = await fetchUsage([account(1, "main", "Ultra", 69, 124), account(2, "work", "Max 5x", 1, 62)]);
   near(usage.primary.usedPercent, 46.33);
   near(hoursUntil(usage.primary.resetsAt), (10 * 124 + 5 * 62) / 15);
-  assert.equal(row(usage, "Pool", "Pace").value, "8 pts too fast");
+  assert.equal(row(usage, "Pace", "All accounts").value, "8 pts too fast");
   assert.equal(row(usage, "Pool", "Next reset").value, "work");
   assert.equal(row(usage, "Pool", "Use first").value, "work");
 });
 
+test("gives the first two accounts their own bar, the others a remaining row", async () => {
+  const usage = await fetchUsage([
+    account(1, "main", "Ultra", 69, 124),
+    account(2, "work", "Max 5x", 1, 62),
+    account(3, "side", "Pro", 25, 84),
+  ]);
+  assert.equal(usage.secondary.title, "main · Ultra");
+  near(usage.secondary.usedPercent, 69);
+  near(hoursUntil(usage.secondary.resetsAt), 124);
+  assert.equal(usage.tertiary.title, "work · Max 5x");
+  assert.equal(row(usage, "More accounts", "side").value, "75% left");
+  near(row(usage, "More accounts", "side").progress, 0.75, 0.001);
+  assert.equal(row(usage, "Pace", "main").severity, "warning");
+  assert.equal(row(usage, "Pace", "work").severity, null);
+});
+
+test("a single account is not shown twice", async () => {
+  const usage = await fetchUsage([account(1, "main", "Ultra", 40, 84)]);
+  assert.equal(usage.secondary, undefined);
+  assert.deepEqual([...usage.details.map(({ title }) => title)], ["Pace", "Pool"]);
+});
+
 test("reports a reserve and an even pace", async () => {
-  assert.equal(row(await fetchUsage([account(1, "a", "Pro", 20, 84)]), "Pool", "Pace").value, "30 pts in reserve");
-  assert.equal(row(await fetchUsage([account(1, "a", "Pro", 50, 84)]), "Pool", "Pace").value, "on pace");
+  assert.equal(row(await fetchUsage([account(1, "a", "Pro", 20, 84)]), "Pace", "All accounts").value, "30 pts in reserve");
+  assert.equal(row(await fetchUsage([account(1, "a", "Pro", 50, 84)]), "Pace", "All accounts").value, "on pace");
 });
 
 test("a week that has ended or not started counts as unused", async () => {
@@ -80,9 +102,9 @@ test("lists accounts it cannot count, without counting them", async () => {
   ]);
   near(usage.primary.usedPercent, 40);
   assert.equal(usage.identity.loginMethod, "1 of 6 accounts");
-  assert.equal(row(usage, "Accounts", "off").secondaryValue, "disabled in cswap");
-  assert.equal(row(usage, "Accounts", "expired").secondaryValue, "token expired");
-  assert.equal(row(usage, "Accounts", "team").secondaryValue, "unknown plan, set a weight");
+  assert.equal(row(usage, "Not counted", "off").value, "disabled in cswap");
+  assert.equal(row(usage, "Not counted", "expired").value, "token expired");
+  assert.equal(row(usage, "Not counted", "team").value, "unknown plan, set a weight");
 });
 
 test("weights can be overridden by name or number", async () => {
