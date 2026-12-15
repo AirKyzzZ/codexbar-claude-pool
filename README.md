@@ -6,20 +6,20 @@ If you pay for two Claude plans, [CodexBar](https://github.com/steipete/CodexBar
 
 ```
 Claude Pool
-Weekly, all accounts                       54% left
+All accounts · 8% in deficit               54% left
 [ ━━━━━━━━━━━━━━━━━━━━━━━━━━   |                    ]
 Resets in 4d 7h
-main · Ultra                               31% left
+main · Ultra · 43% in deficit              31% left
 [ ━━━━━━━━━━━━━━━                     |             ]
 Resets in 5d 3h
-work · Max 5x                              99% left
+work · Max 5x · 62% in reserve             99% left
 [ ━━━━━━━━━━━━━━━━━━|━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ]
 Resets in 2d 13h
 
 Pace
-  All accounts   ⚠ 8 pts too fast     46% used, 39% expected
-  main           ⚠ 43 pts too fast    69% used, 26% expected
-  work           62 pts in reserve    1% used, 63% expected
+  All accounts   ⚠ 8% in deficit      46% used, 39% expected
+  main           ⚠ 43% in deficit     69% used, 26% expected
+  work           62% in reserve       1% used, 63% expected
 
 Pool
   Left           8.1 of 15 Pro weeks
@@ -46,13 +46,13 @@ Then in CodexBar, open **Settings > Plugins > Claude Pool**:
 1. Set **Bridge URL** to `http://127.0.0.1:47615`. The field has no border, click the empty space on the right of the row.
 2. Click **Approve…** and type the same address when asked. CodexBar does this for every plugin that talks to your own machine.
 3. Enable the plugin and refresh.
-4. Set **Menu bar metric** to **Weekly, all accounts**. On Auto, CodexBar shows the most used account instead of the pool.
+4. Set **Menu bar metric** to **All accounts**. On Auto, CodexBar shows the most used account instead of the pool.
 
 The bars start full and go down as you use Claude. To make them fill up instead, set **Settings > Menu > Usage bars fill** to **As used**.
 
-The green or red pace marker on the bars needs CodexBar 0.87.1 or newer, with **Show pace** on. Up to 0.87.0, CodexBar does not draw it for plugins, so read the **Pace** section.
+The green or red pace marker on the bars needs CodexBar 0.87.1 or newer, with **Show pace** on. Up to 0.87.0, CodexBar does not draw it for plugins, so read the deficit or reserve written above each bar.
 
-To update, `git pull` and run `python3 install.py` again.
+To update, `git pull`, run `python3 install.py` again, then click **Refresh** next to **Plugins directory** so CodexBar loads the new file.
 
 Port already taken? `python3 install.py --port 5000`, and use that port in the Bridge URL.
 
@@ -70,7 +70,7 @@ Ultra is twice Max over a week, not four times: the old 5x and 20x names were ab
 
 **Average reset.** The time left on each account, averaged with the same weights. No account really resets at that moment. It is the date that makes the pace marker right for the whole pool, so you can read the bar like a normal one. The real resets are listed under it.
 
-**Pace.** Used minus expected, where expected is what you would have used by spreading each week evenly.
+**Pace.** Used minus expected, where expected is what you would have used by spreading each week evenly. Above it you are in deficit, below it you are in reserve.
 
 **Use first.** The account with the most allowance left per hour before its reset, so the one most likely to expire unused.
 

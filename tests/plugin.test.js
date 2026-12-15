@@ -44,7 +44,8 @@ test("the average reset gives the pace of the whole pool", async () => {
   const usage = await fetchUsage([account(1, "main", "Ultra", 69, 124), account(2, "work", "Max 5x", 1, 62)]);
   near(usage.primary.usedPercent, 46.33);
   near(hoursUntil(usage.primary.resetsAt), (10 * 124 + 5 * 62) / 15);
-  assert.equal(row(usage, "Pace", "All accounts").value, "8 pts too fast");
+  assert.equal(row(usage, "Pace", "All accounts").value, "8% in deficit");
+  assert.equal(usage.primary.title, "All accounts · 8% in deficit");
   assert.equal(row(usage, "Pool", "Next reset").value, "work");
   assert.equal(row(usage, "Pool", "Use first").value, "work");
 });
@@ -55,10 +56,10 @@ test("gives the first two accounts their own bar, the others a remaining row", a
     account(2, "work", "Max 5x", 1, 62),
     account(3, "side", "Pro", 25, 84),
   ]);
-  assert.equal(usage.secondary.title, "main · Ultra");
+  assert.equal(usage.secondary.title, "main · Ultra · 43% in deficit");
   near(usage.secondary.usedPercent, 69);
   near(hoursUntil(usage.secondary.resetsAt), 124);
-  assert.equal(usage.tertiary.title, "work · Max 5x");
+  assert.equal(usage.tertiary.title, "work · Max 5x · 62% in reserve");
   assert.equal(row(usage, "More accounts", "side").value, "75% left");
   near(row(usage, "More accounts", "side").progress, 0.75, 0.001);
   assert.equal(row(usage, "Pace", "main").severity, "warning");
@@ -72,7 +73,7 @@ test("a single account is not shown twice", async () => {
 });
 
 test("reports a reserve and an even pace", async () => {
-  assert.equal(row(await fetchUsage([account(1, "a", "Pro", 20, 84)]), "Pace", "All accounts").value, "30 pts in reserve");
+  assert.equal(row(await fetchUsage([account(1, "a", "Pro", 20, 84)]), "Pace", "All accounts").value, "30% in reserve");
   assert.equal(row(await fetchUsage([account(1, "a", "Pro", 50, 84)]), "Pace", "All accounts").value, "on pace");
 });
 
